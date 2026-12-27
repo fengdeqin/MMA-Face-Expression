@@ -4,22 +4,16 @@
 
 这个任务假设输入属于上述三种表情之一。面对其他表情，三分类模型仍会给出三个候选中的一个，不能据此认定它能够识别所有情绪。
 
-## 版本与原版模型
+## 版本与权重
 
-| 代码分支 | Release | 原仓库根目录的七分类 Keras 模型 |
+| 代码分支 | Release | 实验内容 |
 | --- | --- | --- |
-| [main](https://github.com/fengdeqin/MMA-Face-Expression/tree/main) · 三组对照实验 | [v1.0.2](https://github.com/fengdeqin/MMA-Face-Expression/releases/tag/v1.0.2) | `model_emotion_class.keras` |
-| [release/1.0.1-paper-3class](https://github.com/fengdeqin/MMA-Face-Expression/tree/release/1.0.1-paper-3class) · 论文三分类 | [v1.0.1](https://github.com/fengdeqin/MMA-Face-Expression/releases/tag/v1.0.1) | `model_emotion_class_v1.0.1.keras` |
+| [main](https://github.com/fengdeqin/MMA-Face-Expression/tree/main) | [v1.0.2](https://github.com/fengdeqin/MMA-Face-Expression/releases/tag/v1.0.2) | [七分类、论文三分类与情绪倾向对照报告](https://github.com/fengdeqin/MMA-Face-Expression/tree/v1.0.2/experiments/1.0.2) |
+| [release/1.0.1-paper-3class](https://github.com/fengdeqin/MMA-Face-Expression/tree/release/1.0.1-paper-3class) | [v1.0.1](https://github.com/fengdeqin/MMA-Face-Expression/releases/tag/v1.0.1) | 论文三分类、数据去重与训练优化 |
 
-两个附件来自旧仓库对应分支，文件内容相同。模型输入为 48 × 48 RGB，输出为 7 类。版本号区分实验代码，文件名中的版本号不代表模型类别数。论文报告的 87% 准确率和 0.958 AUC 不能用作这份附件的实测指标。
+**两个版本均未发布配套的 PyTorch 检查点。** 可直接阅读对照报告。若要在本地复评，需要对应实验保存的 `best.pth` 和 FER2013 测试图片。历史标签保留了原始文件，其中的 `.keras` 无法用于本项目的 `--evaluate`。
 
-用 Python 3.11 或 3.12 下载并校验原版模型，无须安装训练依赖或准备 FER2013 数据集。
-
-```bash
-python3 download_weights.py --version v1.0.1
-```
-
-文件保存在 `runs/weights/v1.0.1/`。脚本按原文件大小和 SHA-256 校验，复用校验通过的文件，保留并提示处理损坏的缓存。下方 PyTorch 训练流程独立运行，`--evaluate` 需要该流程生成的 `best.pth`，不能直接读取 `.keras`。
+使用分支中的 `python3 download_weights.py --list` 可离线查看权重发布状态。指定未提供权重的版本时，脚本会提示原因并以非零状态退出，不会联网，也不会改动本地缓存。
 
 ## 快速开始
 
@@ -29,10 +23,11 @@ python3 download_weights.py --version v1.0.1
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python build_densenet.py
+# 仅检查数据和划分，不启动训练
+python build_densenet.py --prepare-only
 ```
 
-程序优先读取 `data/fer2013`，找不到该目录时通过 KaggleHub 获取 `msambare/fer2013`，并由 torchvision 获取 ImageNet 权重。也可用 `--data-dir /path/to/fer2013` 指定目录，下面应包含 `train/<英文标签>/` 和 `test/<英文标签>/`。只提供三类文件夹也能运行默认实验。自动选择 CUDA、MPS 或 CPU，可用 `--device cpu` 等手动指定。
+程序优先读取 `data/fer2013`，找不到该目录时通过 KaggleHub 获取 `msambare/fer2013`。开始微调时，torchvision 会获取 ImageNet 权重。也可用 `--data-dir /path/to/fer2013` 指定目录，下面应包含 `train/<英文标签>/` 和 `test/<英文标签>/`。只提供三类文件夹也能运行默认实验。自动选择 CUDA、MPS 或 CPU，可用 `--device cpu` 等手动指定。
 
 ## 三种可以比较的结果
 
@@ -43,7 +38,6 @@ python build_densenet.py
 | 七分类附加对照 `restricted_3/` | 七类 | 开心、中性、惊讶 | 仅取对应三列 logits 后计算 softmax |
 
 ```bash
-python build_densenet.py --prepare-only  # 仅检查数据划分，不启动训练
 python build_densenet.py --classes 3 --output runs/paper
 python build_densenet.py --classes 7 --output runs/seven
 python build_densenet.py --evaluate runs/paper/best.pth --output runs/recheck
@@ -80,6 +74,6 @@ Accuracy 为正确样本占比。Macro-F1 为逐类 F1 的算术平均。Macro-A
 
 ## 原实验与测试
 
-- `legacy/build_densenet.py` 完整保留原版 MMAFEDB 与 FER2013 混合训练脚本。原 ResNet18 脚本 `build_Model.py`、三个 Notebook 也保留，原版 Keras 模型见 Release 附件。旧的 `evaluate.ipynb` 评估七分类 ResNet18，新权重请用上文的 `--evaluate` 命令。
+- `legacy/build_densenet.py` 完整保留原版 MMAFEDB 与 FER2013 混合训练脚本。原 ResNet18 脚本 `build_Model.py` 和三个 Notebook 也保留。旧的 `evaluate.ipynb` 评估七分类 ResNet18，新权重请用上文的 `--evaluate` 命令。
 - GitHub Actions 在推送和拉取请求时自动运行 CPU 测试，使用临时图片和模拟下载响应。
 - 运行 `python -m unittest discover -s tests -v` 可用临时生成的图片离线检查两种模式。使用本地数据并指定 `--no-pretrained` 可跳过权重下载，此时从随机初始化开始训练整个网络，仅适合流程验证或独立对照。
