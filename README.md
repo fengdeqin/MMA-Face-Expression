@@ -4,11 +4,22 @@
 
 这个任务假设输入属于上述三种表情之一。面对其他表情，三分类模型仍会给出三个候选中的一个，不能据此认定它能够识别所有情绪。
 
-> 最新 v1.0.2 对照实验和模型权重见 `main` 分支及 Releases 页面。
+## 版本与原版模型
 
-## 模型权重
-- [v1.0.1 Paper 3-Class Weights](https://github.com/fengdeqin/MMA-Face-Expression/releases/tag/v1.0.1)
-- [v1.0.2 Model Weights](https://github.com/fengdeqin/MMA-Face-Expression/releases/tag/v1.0.2)
+| 代码分支 | Release | 原仓库根目录的七分类 Keras 模型 |
+| --- | --- | --- |
+| [main](https://github.com/fengdeqin/MMA-Face-Expression/tree/main) · 三组对照实验 | [v1.0.2](https://github.com/fengdeqin/MMA-Face-Expression/releases/tag/v1.0.2) | `model_emotion_class.keras` |
+| [release/1.0.1-paper-3class](https://github.com/fengdeqin/MMA-Face-Expression/tree/release/1.0.1-paper-3class) · 论文三分类 | [v1.0.1](https://github.com/fengdeqin/MMA-Face-Expression/releases/tag/v1.0.1) | `model_emotion_class_v1.0.1.keras` |
+
+两个附件来自旧仓库对应分支，文件内容相同。模型输入为 48 × 48 RGB，输出为 7 类。版本号区分实验代码，文件名中的版本号不代表模型类别数。论文报告的 87% 准确率和 0.958 AUC 不能用作这份附件的实测指标。
+
+用 Python 3.11 或 3.12 下载并校验原版模型，无须安装训练依赖或准备 FER2013 数据集。
+
+```bash
+python3 download_weights.py --version v1.0.1
+```
+
+文件保存在 `runs/weights/v1.0.1/`。脚本按原文件大小和 SHA-256 校验，复用校验通过的文件，保留并提示处理损坏的缓存。下方 PyTorch 训练流程独立运行，`--evaluate` 需要该流程生成的 `best.pth`，不能直接读取 `.keras`。
 
 ## 快速开始
 
@@ -69,5 +80,6 @@ Accuracy 为正确样本占比。Macro-F1 为逐类 F1 的算术平均。Macro-A
 
 ## 原实验与测试
 
-- `legacy/build_densenet.py` 完整保留原版 MMAFEDB 与 FER2013 混合训练脚本。原 ResNet18 脚本 `build_Model.py`、三个 Notebook 和 Keras 模型也保留。旧的 `evaluate.ipynb` 评估七分类 ResNet18，新权重请用上文的 `--evaluate` 命令。
+- `legacy/build_densenet.py` 完整保留原版 MMAFEDB 与 FER2013 混合训练脚本。原 ResNet18 脚本 `build_Model.py`、三个 Notebook 也保留，原版 Keras 模型见 Release 附件。旧的 `evaluate.ipynb` 评估七分类 ResNet18，新权重请用上文的 `--evaluate` 命令。
+- GitHub Actions 在推送和拉取请求时自动运行 CPU 测试，使用临时图片和模拟下载响应。
 - 运行 `python -m unittest discover -s tests -v` 可用临时生成的图片离线检查两种模式。使用本地数据并指定 `--no-pretrained` 可跳过权重下载，此时从随机初始化开始训练整个网络，仅适合流程验证或独立对照。
